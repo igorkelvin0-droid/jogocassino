@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estudo Avançado de Livros</title>
+    <style>
+        :root {
+            --bg-color: #fcfbf7;
+            --card-bg: #ffffff;
+            --text-color: #2c2a29;
+            --accent-color: #8c6239;
+            --border-color: #e6e1da;
+            --shadow: 0 8px 24px rgba(0,0,0,0.06);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-family: Georgia, serif;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        /* Área dos botões */
+        .book-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            min-height: 45px; /* Garante espaço para os botões */
+        }
+
+        .book-btn {
+            background-color: transparent;
+            color: var(--text-color);
+            border: 2px solid var(--accent-color);
+            padding: 10px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .book-btn:hover, .book-btn.active {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .progress-container {
+            margin-bottom: 15px;
+            display: none;
+            font-size: 0.85rem;
+            color: #666;
+        }
+        .progress-bar-bg {
+            background-color: var(--border-color);
+            height: 6px;
+            border-radius: 3px;
+            width: 100%;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            background-color: var(--accent-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .quote-display {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 40px 30px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            transition: opacity 0.2s ease;
+        }
+
+        .quote-text {
+            font-family: Georgia, serif;
+            font-style: italic;
+            font-size: 1.3rem;
+            line-height: 1.6;
+            margin: 0 0 20px 0;
+            color: #1a1a1a;
+        }
+
+        .quote-author {
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin: 0;
+        }
+
+        .quote-page {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .generate-btn {
+            background-color: var(--text-color);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: background 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .generate-btn:hover {
+            background-color: #000;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Estudo Ativo de Livros</h1>
+            <p>Masterize grandes obras sem repetições de trechos</p>
+        </header>
+
+        <div class="book-selector" id="bookSelector"></div>
+
+        <div class="progress-container" id="progressContainer">
+            <span id="progressText">0 de 0 trechos estudados</span>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+        </div>
+
+        <div class="quote-display" id="quoteDisplay">
+            <p class="quote-text" id="quoteText">Selecione uma obra acima para extrair e estudar seus insights essenciais.</p>
+            <p class="quote-author" id="quoteAuthor"></p>
+            <div class="quote-page" id="quotePage"></div>
+        </div>
+
+        <button class="generate-btn" id="generateBtn" style="display: none;">Próximo Trecho</button>
+    </div>
+
+    <script>
+        const biblioteca = {
+            "As Armas da Persuasão": {
+                autor: "Robert B. Cialdini",
+                trechos: [
+                    { texto: "Um princípio bem conhecido do comportamento humano diz que, quando pedimos a alguém para nos fazer um favor, temos mais chance de conseguir se fornecermos um motivo.", pagina: "Cap. 1 - Armas de Influência" },
+                    { texto: "O princípio do contraste afeta a forma como vemos a diferença entre duas coisas apresentadas uma após a outra. Se o segundo item for muito diferente do primeiro, tenderemos a vê-lo como mais diferente do que realmente é.", pagina: "Cap. 1 - Armas de Influência" },
+                    { texto: "A regra da reciprocidade diz que devemos tentar retribuir, na mesma moeda, o que outra pessoa nos concedeu.", pagina: "Cap. 2 - Reciprocidade" },
+                    { texto: "A regra da reciprocidade é tão forte que permite que uma pessoa estranha, desagradável ou indesejada aumente drasticamente as chances de que façamos o que ela deseja, bastando nos prestar um pequeno favor antes.", pagina: "Cap. 2 - Reciprocidade" },
+                    { texto: "Uma estratégia de persuasão muito eficiente consiste em fazer um pedido grande inicial (que provavelmente será rejeitado) para, depois, recuar para um pedido menor — que era o real objetivo desde o início.", pagina: "Cap. 2 - Reciprocidade (Rejeição seguida de recuo)" },
+                    { texto: "O desejo de ser e parecer coerente constitui uma arma altamente poderosa de influência social, muitas vezes nos fazendo agir de formas que vão manifestamente contra nossos próprios interesses.", pagina: "Cap. 3 - Compromisso e Coerência" },
+                    { texto: "Uma vez que tomamos uma decisão ou assumimos uma posição, deparamo-nos com pressões pessoais e interpessoais para nos comportarmos de acordo com esse compromisso.", pagina: "Cap. 3 - Compromisso e Coerência" },
+                    { texto: "O compromisso escrito é muito mais eficaz do que o verbal porque exige maior dasafio físico e mental, além de servir como prova indelével de que a declaração foi feita.", pagina: "Cap. 3 - Compromisso e Coerência" },
+                    { texto: "O princípio da aprovação social afirma que decidimos o que é correto descobrindo o que as outras pessoas acham que é correto.", pagina: "Cap. 4 - Aprovação Social" },
+                    { texto: "Em geral, quando estamos inseguros, diante de uma situação ambígua, ou quando a ignorância pluralista impera, temos a tendência quase automática de olhar para as ações dos outros para guiar as nossas.", pagina: "Cap. 4 - Aprovação Social" },
+                    { texto: "Preferimos dizer 'sim' aos pedidos de pessoas que conhecemos e de quem gostamos.", pagina: "Cap. 5 - Afeição" },
+                    { texto: "Existe uma tendência humana natural de nutrir uma antipatia automática por quem nos traz informações desagradáveis, mesmo que essa pessoa não tenha causado a má notícia. O mero vínculo basta.", pagina: "Cap. 5 - Afeição (Princípio da Associação)" },
+                    { texto: "Uma obediência cega à autoridade pode nos fazer ignorar evidências lógicas gritantes e agir contra nossos próprios valores morais.", pagina: "Cap. 6 - Autoridade" },
+                    { texto: "As oportunidades parecem mais valiosas para nós quando sua disponibilidade está limitada.", pagina: "Cap. 7 - Escassez" },
+                    { texto: "A ideia de perda potencial desempenha um papel imenso na tomada de decisões humanas. As pessoas parecem mais motivadas pelo pensamento de perder algo do que pelo pensamento de ganhar algo de igual valor.", pagina: "Cap. 7 - Escassez" }
+                ]
+            },
+            "Hábitos Atômicos": {
+                autor: "James Clear",
+                trechos: [
+                    { texto: "Pequenas melhorias de 1% todos os dias acumulam-se em resultados gigantescos ao longo do tempo. Os hábitos são os juros compostos do autoaperfeiçoamento.", pagina: "Cap. 1 - O Poder Surpreendente dos Hábitos Atômicos" },
+                    { texto: "Você não se eleva ao nível dos seus objetivos. Você cai ao nível dos seus sistemas.", pagina: "Cap. 1 - O Poder Surpreendente dos Hábitos Atômicos" },
+                    { texto: "A mudança de comportamento mais duradoura é aquela focada na identidade — não no que você quer alcançar, mas em quem você quer se tornar.", pagina: "Cap. 2 - Como os Seus Hábitos Moldam Sua Identidade" },
+                    { texto: "Cada ação que você toma é um voto para o tipo de pessoa que você deseja se tornar. Nenhum caso isolado transforma suas crenças, mas o acúmulo de provas sim.", pagina: "Cap. 2 - Como os Seus Hábitos Moldam Sua Identidade" },
+                    { texto: "O processo de construção de um hábito pode ser dividido em quatro etapas simples: estímulo, desejo, resposta e recompensa.", pagina: "Cap. 3 - Como Construir Hábitos Melhores em 4 Passos Simples" },
+                    { texto: "Primeira Lei (Tornar Óbvio): Uma das melhores maneiras de construir um novo hábito é criar uma intenção de implementação: 'Eu irei [COMPORTAMENTO] às [HORAS] em [LOCAL]'.", pagina: "Cap. 5 - A Melhor Maneira de Começar um Novo Hábito" },
+                    { texto: "O ambiente é a mão invisível que molda o comportamento humano. É mais fácil construir novos hábitos em um ambiente novo, onde você não precise lutar contra antigos estímulos.", pagina: "Cap. 6 - O Ambiente É Mais Importante que a Motivação" },
+                    { texto: "Segunda Lei (Tornar Atraente): Combine uma ação que você PRECISA fazer com uma ação que você QUER fazer. Isso é chamado de emparelhamento de tentações.", pagina: "Cap. 8 - Como Tornar um Hábito Irresistível" },
+                    { texto: "Nós tendemos a adotar hábitos que são elogiados e aprovados pela nossa cultura e pelos grupos sociais aos quais pertencemos, porque temos um forte desejo de nos integrar.", pagina: "Cap. 9 - O Papel da Família e dos Amigos na Moldagem dos Seus Hábitos" },
+                    { texto: "Terceira Lei (Tornar Fácil): A forma mais eficaz de aprender é praticar, não planejar. Foque em entrar em ação, não em estar apenas em movimento.", pagina: "Cap. 11 - Caminhe Devagar, Mas Nunca Recue" },
+                    { texto: "A Regra dos Dois Minutos: Quando você começa um novo hábito, ele deve levar menos de dois minutos para ser feito. O objetivo é apenas começar, pois a constância vem antes da otimização.", pagina: "Cap. 13 - Como Parar de Procrastinar Usando a Regra dos Dois Minutos" },
+                    { texto: "Quarta Lei (Tornar Satisfatório): O cérebro humano evoluiu para priorizar recompensas imediatas em vez de recompensas futures. O que é imediatamente recompensado é repetido.", pagina: "Cap. 15 - A Regra Cardinal da Mudança de Comportamento" },
+                    { texto: "A primeira regra do rastreamento de hábitos é: nunca quebre a corrente. Se você falhar um dia, tente voltar aos trilhos o mais rápido possível. Perder um dia é um acidente. Perder dois é o início de um novo mau hábito.", pagina: "Cap. 16 - Como Manter os Bons Hábitos Todos os Dias" },
+                    { texto: "O maior perigo para o sucesso não é o fracasso, é o tédio. Nós desistimos dos hábitos porque ficamos entediados com a rotina e com a falta de novidade.", pagina: "Cap. 19 - A Regra de Cachinhos Dourados: Como Manter a Motivação" },
+                    { texto: "Os reflexos criam a base para a maestria. Mas o perigo dos hábitos é que você para de prestar atenção aos pequenos erros. A solução é combinar hábitos automáticos com prática deliberada.", pagina: "Cap. 20 - O Lado Negativo dos Bons Hábitos" }
+                ]
+            }
+        };
+
+        let livroAtivo = null;
+        let filaTrechos = []; 
+        let totalTrechosDoLivro = 0;
+        let trechosVistosContador = 0;
+
+        const bookSelector = document.getElementById('bookSelector');
+        const quoteDisplay = document.getElementById('quoteDisplay');
+        const quoteText = document.getElementById('quoteText');
+        const quoteAuthor = document.getElementById('quoteAuthor');
+        const quotePage = document.getElementById('quotePage');
+        const generateBtn = document.getElementById('generateBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressText = document.getElementById('progressText');
+        const progressBarFill = document.getElementById('progressBarFill');
+
+        function inicializarSite() {
+            if (!bookSelector) return;
+            bookSelector.innerHTML = ''; 
+            
+            Object.keys(biblioteca).forEach(tituloLivro => {
+                const btn = document.createElement('button');
+                btn.className = 'book-btn';
+                btn.textContent = tituloLivro;
+                btn.addEventListener('click', () => iniciarEstudoLivro(tituloLivro, btn));
+                bookSelector.appendChild(btn);
+            });
+        }
+
+        function iniciarEstudoLivro(tituloLivro, botaoClicado) {
+            livroAtivo = tituloLivro;
+
+            document.querySelectorAll('.book-btn').forEach(btn => btn.classList.remove('active'));
+            botaoClicado.classList.add('active');
+
+            const trechosOriginais = [...biblioteca[tituloLivro].trechos];
+            totalTrechosDoLivro = trechosOriginais.length;
+            trechosVistosContador = 0;
+
+            for (let i = trechosOriginais.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [trechosOriginais[i], trechosOriginais[j]] = [trechosOriginais[j], trechosOriginais[i]];
+            }
+
+            filaTrechos = trechosOriginais;
+
+            progressContainer.style.display = 'block';
+            generateBtn.style.display = 'inline-block';
+            
+            atualizarInterfaceProgresso();
+            avancarParaProximoTrecho();
+        }
+
+        function avancarParaProximoTrecho() {
+            if (!livroAtivo) return;
+
+            if (filaTrechos.length === 0) {
+                alert(`📚 Sessão concluída! Você revisou todos os trechos de "${livroAtivo}". Iniciando novo ciclo embaralhado.`);
+                iniciarEstudoLivro(livroAtivo, document.querySelector('.book-btn.active'));
+                return;
+            }
+
+            const proximoTrecho = filaTrechos.pop();
+            trechosVistosContador++;
+
+            quoteDisplay.style.opacity = 0;
+            setTimeout(() => {
+                quoteText.textContent = `“${proximoTrecho.texto}”`;
+                quoteAuthor.textContent = `— ${biblioteca[livroAtivo].autor}`;
+                quotePage.textContent = proximoTrecho.pagina || '';
+                quoteDisplay.style.opacity = 1;
+                
+                atualizarInterfaceProgresso();
+            }, 150);
+        }
+
+        function atualizarInterfaceProgresso() {
+            progressText.textContent = `${trechosVistosContador} de ${totalTrechosDoLivro} conceitos revisados`;
+            const porcentagem = (trechosVistosContador / totalTrechosDoLivro) * 100;
+            progressBarFill.style.width = `${porcentagem}%`;
+
+            if (filaTrechos.length === 0) {
+                generateBtn.textContent = "Concluir e Embaralhar Novamente";
+            } else {
+                generateBtn.textContent = "Próximo Trecho";
+            }
+        }
+
+        generateBtn.addEventListener('click', avancarParaProximoTrecho);
+        
+        // Garante a execução assim que a página carregar
+        window.onload = inicializarSite;
+    </script>
+</body>
+</html>

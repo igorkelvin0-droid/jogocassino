@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuckBoll - Dashboard</title>
+    <style>
+        :root {
+            --primary: #ffcc00;
+            --bg-dark: #0a0a0a;
+            --card-bg: rgba(22, 22, 22, 0.95);
+            --text-light: #ffffff;
+            --green: #2ecc71;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1596838132731-3301c3fd4317?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            z-index: -2;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: -1;
+        }
+
+        /* HEADER */
+        .dash-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 5%;
+            background: rgba(0,0,0,0.9);
+            border-bottom: 1px solid #333;
+        }
+        .logo { font-size: 22px; font-weight: 900; color: var(--primary); }
+        .logo span { color: white; }
+
+        .saldo-container {
+            background: var(--green);
+            color: black;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-add-saldo {
+            background: rgba(0,0,0,0.2);
+            border: none;
+            border-radius: 50%;
+            width: 20px; height: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* CONTEÚDO */
+        .main-content {
+            padding: 30px 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .alert-info {
+            background: rgba(46, 204, 113, 0.1);
+            border: 1px solid var(--green);
+            color: var(--green);
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border: 1px solid #333;
+            border-radius: 25px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .bet-selector { margin: 20px 0; }
+        .bet-options { display: flex; justify-content: center; gap: 8px; margin-bottom: 15px; }
+        .bet-btn {
+            background: #222; border: 1px solid #444; color: white;
+            padding: 8px 12px; border-radius: 8px; cursor: pointer;
+        }
+        .bet-btn.active { background: var(--primary); color: black; border-color: var(--primary); font-weight: bold; }
+
+        .display-valor {
+            background: #000;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 20px;
+            border: 1px solid #222;
+            color: white;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+            display: block;
+            outline: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .stat-box { font-size: 0.7rem; color: #777; }
+        .stat-box b { display: block; color: var(--primary); font-size: 1rem; }
+
+        .btn-jogar {
+            width: 100%;
+            padding: 18px;
+            border-radius: 50px;
+            border: none;
+            background: var(--green);
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 900;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        /* ALERTA SALDO */
+        #alertaSaldo {
+            display: none;
+            background: rgba(255, 69, 0, 0.1);
+            border: 1px solid #ff4560;
+            padding: 12px 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+        .alerta-texto {
+            color: #ff4560;
+            font-size: 0.85rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-depositar-alerta {
+            background: #ff4560;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 900;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 10px rgba(255, 69, 96, 0.3);
+        }
+
+        /* MENU INFERIOR */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: #000;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid #222;
+        }
+        .nav-item { color: #555; font-size: 0.6rem; text-decoration: none; text-align: center; }
+        .nav-item.active { color: var(--primary); }
+
+        /* MODAL DEPÓSITO PIX */
+        .pix-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .pix-card {
+            background: #fdfdfd;
+            width: 100%;
+            max-width: 800px;
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+            padding: 30px;
+            color: #333;
+            animation: slideUp 0.4s ease-out;
+            position: relative;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .pix-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            font-weight: 900;
+            font-size: 1.2rem;
+            color: #1a1a1a;
+        }
+        .close-pix {
+            background: #eee;
+            border: none;
+            width: 35px; height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #666;
+        }
+        .pix-values-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .pix-value-item {
+            border: 2px solid #eee;
+            border-radius: 15px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+            background: #fff;
+        }
+        .pix-value-item:hover { border-color: var(--primary); background: #fffcf0; }
+        .pix-value-item.active { border-color: #2ecc71; background: #f0fff4; }
+        .pix-value-item span { display: block; font-weight: 900; font-size: 1rem; }
+        .pix-value-item small { color: #2ecc71; font-weight: bold; font-size: 0.75rem; }
+        .badge {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.65rem;
+            padding: 2px 10px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+        .badge.querido { background: #6c5ce7; }
+        .badge.recomendado { background: #f1c40f; color: #000; }
+        .badge.chances { background: #00b894; }
+        .pix-input-custom {
+            width: 100%;
+            padding: 18px;
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #999;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        .btn-gerar-pix {
+            width: 100%;
+            padding: 20px;
+            background: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-gerar-pix:hover { background: #27ae60; transform: scale(1.01); }
+
+        /* MODAL SAQUE */
+        .saque-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 2001;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .saque-card {
+            background: #fdfdfd;
+            width: 100%;
+            max-width: 800px;
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+            padding: 30px;
+            color: #333;
+            animation: slideUp 0.4s ease-out;
+            position: relative;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.3);
+        }
+        .saque-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: 900;
+            font-size: 1.2rem;
+            color: #1a1a1a;
+        }
+        .saque-info-saldo {
+            background: #f3efff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            color: #666;
+        }
+        .saque-info-saldo b { color: #2ecc71; }
+        .saque-field {
+            background: #f3efff;
+            border: 1px solid #e0d9f5;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .saque-field span { color: #b5a8d5; font-weight: 900; font-size: 1rem; min-width: 30px; }
+        .saque-field input {
+            background: transparent;
+            border: none;
+            outline: none;
+            width: 100%;
+            font-weight: bold;
+            color: #333;
+            font-size: 1rem;
+        }
+        .saque-field input::placeholder { color: #b5a8d5; font-weight: normal; }
+        .alerta-tempo {
+            background: #fff8eb;
+            color: #d4a017;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .btn-solicitar-final {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(90deg, #a0d4ff, #a6ff96);
+            border: none;
+            border-radius: 50px;
+            color: #1a1a1a;
+            font-weight: 900;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-solicitar-final:hover { opacity: 0.9; transform: scale(1.01); }
+
+        /* POPUP PROCESSANDO */
+        .popup-processando {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            background: white;
+            padding: 30px;
+            border-radius: 24px;
+            text-align: center;
+            z-index: 9999;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            animation: subirPop 0.4s ease-out;
+        }
+        @keyframes subirPop {
+            from { transform: translate(-50%, 20%); opacity: 0; }
+            to { transform: translate(-50%, -50%); opacity: 1; }
+        }
+        .spinner {
+            width: 50px; height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #ffcc00;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .overlay-escuro {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 9998;
+            backdrop-filter: blur(4px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="dash-nav">
+    <div class="saldo-container" onclick="abrirPix()" style="cursor:pointer">
+        SALDO R$ <span id="txt-saldo">0,00</span> <button class="btn-add-saldo">+</button>
+    </div>
+</nav>
+
+<main class="main-content">
+    <div class="alert-info">
+        ⓘ Acompanhe seu saldo em tempo real no topo da tela.
+    </div>
+
+    <div class="game-card">
+        <div class="game-header">
+            <h2 style="margin:0; font-size:1.2rem;">INICIAR PARTIDA</h2>
+            <span style="color: #2ecc71; font-weight: 900;">
+                ● <span class="onlineCount">308</span> jogadores online
+            </span>
+        </div>
+        <p style="color:#777; font-size: 0.85rem; text-align: left;">Passe plataformas, acumule dinheiro e escolha quando resgatar!</p>
+
+        <div class="bet-selector">
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 10px; text-align: left;">VALOR DE ENTRADA</p>
+            <div class="bet-options">
+                <button class="bet-btn active" onclick="selecionarAposta(this, 1)">R$1</button>
+                <button class="bet-btn" onclick="selecionarAposta(this, 2)">R$2</button>
+                <button class="bet-btn" onclick="selecionarAposta(this, 5)">R$5</button>
+                <button class="bet-btn" onclick="selecionarAposta(this, 10)">R$10</button>
+                <button class="bet-btn" onclick="selecionarAposta(this, 20)">R$20</button>
+            </div>
+            <input type="text" id="apostaInput" class="display-valor"
+                   value="R$ 1"
+                   oninput="digitarApostaManual(this)"
+                   style="width: 100%; border: 1px solid #222; text-align: center; color: white;">
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box">META DE GANHO<br><b id="metaGanho">R$ 7,00</b></div>
+            <div class="stat-box">POR PLATAFORMA<br><b id="valorPlataforma">R$ 0,05</b></div>
+            <div class="stat-box">PLAT. P/ META<br><b>~140</b></div>
+        </div>
+
+        <div id="alertaSaldo">
+            <div class="alerta-texto">⚠️ Saldo insuficiente</div>
+            <button class="btn-depositar-alerta" onclick="abrirPix()">Depositar agora</button>
+        </div>
+
+        <button id="btnJogarPrincipal" class="btn-jogar" onclick="iniciarJogo()">▶ JOGAR AGORA</button>
+    </div>
+</main>
+
+<div class="bottom-nav">
+    <a href="#" class="nav-item active">🏠<br>Jogar</a>
+    <a href="#" class="nav-item" onclick="abrirPix()">💰<br>Depositar</a>
+    <a href="#" class="nav-item" onclick="abrirSaque()">💎<br>Sacar</a>
+    <a href="index.html" class="nav-item">🚪<br>Sair</a>
+</div>
+
+<!-- MODAL DEPÓSITO -->
+<div id="modalPix" class="pix-modal-overlay" onclick="fecharPixExterno(event)">
+    <div class="pix-card" onclick="event.stopPropagation()">
+        <div class="pix-header">
+            <span>Depositar via PIX</span>
+            <button class="close-pix" onclick="fecharPix()">✕</button>
+        </div>
+        <div class="pix-values-grid">
+            <div class="pix-value-item" onclick="selecionarValor(this, 10); dispararGeracaoPix(10)">
+                <span>R$ 10</span>
+            </div>
+            <div class="pix-value-item" onclick="selecionarValor(this, 25); dispararGeracaoPix(25)">
+                <span>R$ 25</span>
+            </div>
+            <div class="pix-value-item" onclick="selecionarValor(this, 50); dispararGeracaoPix(50)">
+                <div class="badge chances">+CHANCES</div>
+                <span>R$ 50</span>
+                <small>+50%</small>
+            </div>
+            <div class="pix-value-item" onclick="selecionarValor(this, 75); dispararGeracaoPix(75)">
+                <div class="badge querido">QUERIDO</div>
+                <span>R$ 75</span>
+                <small>+50%</small>
+            </div>
+            <div class="pix-value-item" onclick="selecionarValor(this, 100); dispararGeracaoPix(100)">
+                <div class="badge recomendado">RECOMENDADO</div>
+                <span>R$ 100</span>
+                <small>+50%</small>
+            </div>
+            <div class="pix-value-item" onclick="selecionarValor(this, 200); dispararGeracaoPix(200)">
+                <div class="badge chances">+CHANCES</div>
+                <span>R$ 200</span>
+                <small>+50%</small>
+            </div>
+        </div>
+        <input type="text" id="valorInput" class="pix-input-custom"
+               placeholder="R$ 0,00"
+               oninput="digitarValorManual(this)"
+               onclick="this.value = 'R$ '">
+        <button class="btn-gerar-pix" onclick="dispararGeracaoPix()">Gerar QR Code PIX</button>
+    </div>
+</div>
+
+<!-- MODAL SAQUE -->
+<div id="modalSaque" class="saque-modal-overlay" onclick="fecharSaqueExterno(event)">
+    <div class="saque-card" onclick="event.stopPropagation()">
+        <div class="saque-header">
+            <span>Solicitar Saque</span>
+            <button class="close-pix" onclick="fecharSaque()">✕</button>
+        </div>
+        <div class="saque-info-saldo">
+            Saldo disponível: <b id="saldo-saque">R$ 0,00</b>
+        </div>
+        <div class="saque-field">
+            <span>R$</span>
+            <input type="text" id="valorSaqueInput" placeholder="Mínimo R$ 50,00">
+        </div>
+        <div class="saque-field" style="position:relative;">
+            <small style="color:#b5a8d5; font-weight:900; font-size:0.7rem; position:absolute; top:-10px; left:18px;">PIX</small>
+            <input type="text" placeholder="Chave PIX" style="margin-top:5px;">
+        </div>
+        <div class="saque-field" style="position:relative;">
+            <small style="color:#b5a8d5; font-weight:900; font-size:0.7rem; position:absolute; top:-10px; left:18px;">CPF</small>
+            <input type="text" placeholder="CPF do titular" style="margin-top:5px;">
+        </div>
+        <div class="alerta-tempo">
+            ⏱ Saques processados em até 2 dias úteis.
+        </div>
+        <button class="btn-solicitar-final" onclick="solicitarSaque()">Solicitar Saque</button>
+    </div>
+</div>
+
+<!-- MODAL QR CODE PIX -->
+<div id="modal-pix-fake" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#ffffff; padding:25px; border-radius:20px; text-align:center; width:320px; box-shadow:0 10px 40px rgba(0,0,0,0.6); font-family:sans-serif; z-index:10000;">
+    <button onclick="fecharPix()" style="position:absolute; right:15px; top:15px; background:none; border:none; font-size:20px; color:#999; cursor:pointer;">✕</button>
+    <h3 style="color:#333; margin-top:0; font-size:18px;">Pagamento via PIX</h3>
+    <div style="background:#e7f3ff; border:1px solid #b3d7ff; border-radius:8px; padding:12px; margin-bottom:15px; display:flex; align-items:flex-start; gap:10px; text-align:left;">
+        <span style="font-size:18px;">⚠️</span>
+        <div>
+            <strong style="color:#004085; font-size:13px; display:block; margin-bottom:3px;">Atenção: Pagamento Seguro</strong>
+            <p style="color:#004085; font-size:11px; margin:0; line-height:1.4;">O QR Code expira em 10 minutos. O saldo cai <strong>automaticamente</strong> após o pagamento. Não feche esta tela.</p>
+        </div>
+    </div>
+    <p style="font-size:14px; color:#666; margin-bottom:10px;">Valor: <strong id="valor-pix-fake" style="color:#2ecc71; font-size:18px;">R$ 0,00</strong></p>
+    <div style="background:#f9f9f9; padding:15px; border-radius:10px; display:inline-block; margin-bottom:15px;">
+        <img id="img-qrcode" src="https://i.postimg.cc/Wz6HGrqf/Captura-de-tela-2026-04-10-030738.png" style="width:150px; display:block;">
+    </div>
+    <p style="font-size:11px; color:#999; margin-bottom:5px; text-align:left;">Pix Copia e Cola:</p>
+    <div style="display:flex; gap:5px;">
+        <input type="text" id="input-copia-cola" readonly style="flex:1; padding:10px; border-radius:8px; border:1px solid #ddd; font-size:12px; background:#f5f5f5; color:#555;">
+        <button onclick="copiarPix()" style="background:#ffcc00; border:none; border-radius:8px; padding:0 15px; cursor:pointer; font-weight:bold;">Copiar</button>
+    </div>
+    <button onclick="confirmarPagamentoSimulado()" style="background:#2ecc71; color:white; border:none; padding:15px; width:100%; border-radius:12px; font-weight:900; margin-top:15px; cursor:pointer; text-transform:uppercase;">Já paguei o Pix</button>
+</div>
+
+<div id="overlay-pix" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9998;"></div>
+
+<div class="overlay-escuro" id="overlay-escuro"></div>
+<div class="popup-processando" id="pop-gerando">
+    <div class="spinner"></div>
+    <p id="texto-processando">Aguarde enquanto geramos seu QR Code seguro...</p>
+</div>
+
+<script>
+    let saldoAtual = parseFloat(localStorage.getItem('saldoLuckBoll') || '0.00');
+
+    function atualizarSaldoTela() {
+        document.getElementById('txt-saldo').innerText = saldoAtual.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+        const saldoSaque = document.getElementById('saldo-saque');
+        if (saldoSaque) saldoSaque.innerText = `R$ ${saldoAtual.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    }
+
+    function abrirPix() {
+        document.getElementById('modalPix').style.display = 'flex';
+    }
+
+    function fecharPix() {
+        document.getElementById('modal-pix-fake').style.display = 'none';
+        document.getElementById('overlay-pix').style.display = 'none';
+        document.getElementById('pop-gerando').style.display = 'none';
+        document.getElementById('modalPix').style.display = 'none';
+    }
+
+    function fecharPixExterno(event) {
+        if (event.target.id === 'modalPix') fecharPix();
+    }
+
+    function abrirSaque() {
+        document.getElementById('modalSaque').style.display = 'flex';
+    }
+
+    function fecharSaque() {
+        document.getElementById('modalSaque').style.display = 'none';
+    }
+
+    function fecharSaqueExterno(event) {
+        if (event.target.id === 'modalSaque') fecharSaque();
+    }
+
+    function solicitarSaque() {
+        const input = document.getElementById('valorSaqueInput');
+        const valor = parseFloat(input.value.replace(/\D/g, '')) || 0;
+
+        if (valor < 50) {
+            alert('O valor mínimo para saque é R$ 50,00.');
+            return;
+        }
+
+        if (valor > saldoAtual) {
+            alert('Saldo insuficiente para esse saque.');
+            return;
+        }
+
+        saldoAtual -= valor;
+        localStorage.setItem('saldoLuckBoll', saldoAtual.toFixed(2));
+        atualizarSaldoTela();
+        verificarSaldo(parseInt(document.getElementById('apostaInput').value.replace(/\D/g, '')) || 0);
+
+        input.value = '';
+        fecharSaque();
+        alert(`Saque de R$ ${valor.toFixed(2).replace('.', ',')} solicitado com sucesso!`);
+    }
+
+    function selecionarValor(elemento, valor) {
+        document.querySelectorAll('.pix-value-item').forEach(item => item.classList.remove('active'));
+        elemento.classList.add('active');
+        const visor = document.getElementById('valorInput');
+        visor.value = "R$ " + valor;
+        visor.style.color = "#333";
+    }
+
+    function digitarValorManual(input) {
+        document.querySelectorAll('.pix-value-item').forEach(item => item.classList.remove('active'));
+        let v = input.value;
+        if (!v.startsWith("R$ ")) v = "R$ " + v.replace(/\D/g, "");
+        let numeros = v.substring(3).replace(/\D/g, "");
+        input.value = "R$ " + numeros;
+        input.style.color = "#333";
+    }
+
+    function atualizarCalculos(valor) {
+        const meta = valor * 7;
+        const plataforma = valor * 0.05;
+        document.getElementById('metaGanho').innerText = "R$ " + meta.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+        document.getElementById('valorPlataforma').innerText = "R$ " + plataforma.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+    }
+
+    function verificarSaldo(valorAposta) {
+        const alerta = document.getElementById('alertaSaldo');
+        const btnJogar = document.getElementById('btnJogarPrincipal');
+        if (valorAposta > saldoAtual) {
+            alerta.style.display = 'flex';
+            btnJogar.style.opacity = '0.5';
+            btnJogar.style.cursor = 'not-allowed';
+        } else {
+            alerta.style.display = 'none';
+            btnJogar.style.opacity = '1';
+            btnJogar.style.cursor = 'pointer';
+        }
+    }
+
+    function selecionarAposta(elemento, valor) {
+        document.querySelectorAll('.bet-btn').forEach(btn => btn.classList.remove('active'));
+        elemento.classList.add('active');
+        document.getElementById('apostaInput').value = "R$ " + valor;
+        atualizarCalculos(valor);
+        verificarSaldo(valor);
+    }
+
+    function digitarApostaManual(input) {
+        document.querySelectorAll('.bet-btn').forEach(btn => btn.classList.remove('active'));
+        let v = input.value;
+        if (!v.startsWith("R$ ")) v = "R$ " + v.replace(/\D/g, "");
+        let numeros = v.replace(/\D/g, "");
+        input.value = "R$ " + numeros;
+        if (numeros > 0) {
+            atualizarCalculos(parseInt(numeros));
+            verificarSaldo(parseInt(numeros));
+        } else {
+            document.getElementById('metaGanho').innerText = "R$ 0,00";
+            document.getElementById('valorPlataforma').innerText = "R$ 0,00";
+        }
+    }
+
+    function iniciarJogo() {
+        const numerosAposta = parseInt(document.getElementById('apostaInput').value.replace(/\D/g, ""));
+        if (numerosAposta > saldoAtual) {
+            abrirPix();
+        } else {
+            localStorage.setItem('apostaAtual', numerosAposta);
+            window.location.href = 'jogo.html';
+        }
+    }
+
+    function dispararGeracaoPix(valor) {
+        if (!valor) {
+            valor = parseInt(document.getElementById('valorInput').value.replace(/\D/g, ""));
+        }
+        if (!valor || valor <= 0) {
+            alert("Selecione um valor.");
+            return;
+        }
+        document.getElementById('modalPix').style.display = 'none';
+        document.getElementById('overlay-pix').style.display = 'block';
+        document.getElementById('pop-gerando').style.display = 'block';
+        document.getElementById('texto-processando').innerText = "Aguarde enquanto geramos seu QR Code seguro...";
+
+        setTimeout(() => {
+            document.getElementById('pop-gerando').style.display = 'none';
+            document.getElementById('img-qrcode').src = "https://i.postimg.cc/ZKRDNrMs/Captura-de-tela-2026-04-11-003838.png";
+            document.getElementById('input-copia-cola').value = "00020101021226940014br.gov.bcb.pix2572qrcode.somossimpay.com.br/v2/qr/cob/890f4e2a-3c4e-43da-b324-17db2115343c5204000053039865802BR5925R TORRES PARTICIPACOES LT6009SAO PAULO62070503***630417F3";
+            document.getElementById('valor-pix-fake').innerText = `R$ ${valor},00`;
+            document.getElementById('modal-pix-fake').style.display = 'block';
+        }, 2000);
+    }
+
+    function copiarPix() {
+        const input = document.getElementById('input-copia-cola');
+        input.select();
+        document.execCommand('copy');
+        alert('Código copiado!');
+    }
+
+    function confirmarPagamentoSimulado() {
+        document.getElementById('modal-pix-fake').style.display = 'none';
+        document.getElementById('pop-gerando').style.display = 'block';
+        document.getElementById('overlay-pix').style.display = 'block';
+        document.getElementById('texto-processando').innerText = "Verificando pagamento no banco...";
+
+        setTimeout(() => {
+            let textoValor = document.getElementById('valor-pix-fake').innerText;
+            let valorPago = parseFloat(textoValor.replace("R$", "").replace(".", "").replace(",", ".").trim());
+            saldoAtual += valorPago;
+            localStorage.setItem('saldoLuckBoll', saldoAtual.toFixed(2));
+            atualizarSaldoTela();
+            document.getElementById('pop-gerando').style.display = 'none';
+            document.getElementById('overlay-pix').style.display = 'none';
+            alert("Depósito confirmado com sucesso!");
+        }, 3000);
+    }
+
+    function atualizarJogadoresOnline() {
+        const contadores = document.querySelectorAll('.onlineCount');
+        if (contadores.length > 0) {
+            let valorAtual = parseInt(contadores[0].innerText);
+            const variacao = Math.floor(Math.random() * 8) - 3;
+            let novoValor = valorAtual + variacao;
+            if (novoValor < 280) novoValor = 305;
+            if (novoValor > 500) novoValor = 480;
+            contadores.forEach(el => el.innerText = novoValor);
+        }
+    }
+
+    // Init
+    atualizarSaldoTela();
+    verificarSaldo(1);
+    atualizarJogadoresOnline();
+    setInterval(atualizarJogadoresOnline, 5000);
+</script>
+</body>
+</html>

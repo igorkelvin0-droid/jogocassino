@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LuckBoll - Helix Jump</title>
+    <style>
+#ui-aposta {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 15px 20px;
+    background: linear-gradient(180deg, rgba(15, 15, 15, 0.98) 0%, rgba(5, 5, 5, 1) 100%);
+    box-sizing: border-box;
+    border-bottom: 2px solid #ffcc00;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.camada-superior { display: flex; justify-content: space-between; align-items: center; }
+.bloco-aposta { display: flex; flex-direction: column; }
+.label-header { font-size: 9px; color: #aaa; font-weight: 800; letter-spacing: 1px; }
+.valor-aposta { font-size: 16px; color: #fff; font-weight: 900; }
+.centro-lucro { text-align: center; flex-grow: 1; }
+.lucro-atual { color: #00ff88; font-size: 28px; font-weight: 900; text-shadow: 0 0 20px rgba(0, 255, 136, 0.3); }
+.meta-cinza { color: #444; font-size: 14px; font-weight: bold; }
+.meta-amarela { text-align: right; }
+.valor-meta { color: #ffcc00; font-size: 18px; font-weight: 900; }
+.barra-container { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.03); border-radius: 5px; }
+.fill-dourado { width: 0%; height: 100%; background: linear-gradient(90deg, #ffcc00, #ff9900); box-shadow: 0 0 15px rgba(255, 204, 0, 0.4); transition: width 0.3s ease; }
+.info-footer { text-align: center; font-size: 10px; color: #555; font-weight: bold; }
+
+/* Modal Fim de Jogo Real */
+#gameover { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1a1a1a; padding: 40px; border-radius: 20px; text-align: center; z-index: 200; border: 2px solid #ffcc00; color: white; width: 80%; }
+.btn-voltar { padding: 15px; background: #ffcc00; color: black; border: none; border-radius: 50px; font-weight: 900; width: 100%; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="ui-aposta">
+    <div class="camada-superior">
+        <div class="bloco-aposta">
+            <span class="label-header">SUA APOSTA</span>
+            <span id="txt-aposta-viva" class="valor-aposta">R$ 0,00</span>
+        </div>
+        <div class="centro-lucro">
+            <span id="txt-valor-ganho" class="lucro-atual">R$ 0,00</span>
+            <span class="meta-cinza">/ <span id="txt-meta-total">R$ 0,00</span></span>
+        </div>
+        <div class="meta-amarela">
+            <span class="label-header">META (7X)</span>
+            <div id="txt-meta-amarela" class="valor-meta">R$ 0,00</div>
+        </div>
+    </div>
+    <div class="barra-container">
+        <div id="barra-fill" class="fill-dourado"></div>
+    </div>
+    <div id="txt-detalhe-plat" class="info-footer">0 plataformas • +R$ 0,00 por plat</div>
+</div>
+    <div id="gameover">
+        <h1 id="status-game" style="margin:0; font-size: 2rem;">FIM DE JOGO</h1>
+        <p id="final-score" style="font-size: 1.2rem; margin: 20px 0; color: #ccc;"></p>
+        <button class="btn-voltar" onclick="window.location.href='painel.html'">VOLTAR AO PAINEL</button>
+    </div>
+
+    <script type="module">
+import * as THREE from 'https://cdn.skypack.dev/three@0.136.0';
+
+        // --- LÓGICA DE INTEGRAÇÃO LUCKBOLL ---
+        let saldoDisponivel = parseFloat(localStorage.getItem('saldoLuckBoll')) || 0;
+// Pega o valor salvo no painel ou usa 1.00 como padrão caso não encontre
+let valorApostaOriginal = parseFloat(localStorage.getItem('apostaAtual') || 1.0);
+        
+        let platformsCount = 0;
+        let ganhoAcumulado = 0;
+        const metaValor = valorApostaOriginal * 7;
+        const ganhoPorPlataforma = valorApostaOriginal * 0.05;
+        let isGameOver = false;
+
+        function updateApostaUI() {
+            ganhoAcumulado = platformsCount * ganhoPorPlataforma;
+            let percent = (ganhoAcumulado / metaValor) * 100;
+            
+            const txtAposta = document.getElementById('txt-aposta-viva');
+            if(txtAposta) txtAposta.innerText = `R$ ${valorApostaOriginal.toFixed(2)}`;
+            
+            document.getElementById('txt-valor-ganho').innerText = `R$ ${ganhoAcumulado.toFixed(2).replace('.', ',')}`;
+            document.getElementById('barra-fill').style.width = Math.min(percent, 100) + "%";
+            
+            const detalhe = document.getElementById('txt-detalhe-plat');
+            if(detalhe) detalhe.innerHTML = `${platformsCount} plataformas • +R$ ${ganhoPorPlataforma.toFixed(2)}/plat`;
+        }
+
+        // --- CONFIGURAÇÃO THREE.JS ---
+        let ballVelocity = 0;
+        const gravity = -0.007;
+        const jumpForce = 0.18;
+        let lastPlatformIndex = 0;
+        const platforms = [];
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0b0b);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 12);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const light = new THREE.DirectionalLight(0xffffff, 1.2);
+        light.position.set(5, 10, 7.5);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+
+        const gameGroup = new THREE.Group();
+        scene.add(gameGroup);
+
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.7, 0.7, 1000, 32), 
+            new THREE.MeshPhongMaterial({ color: 0x222222 })
+        );
+        scene.add(pole);
+
+        function createLevelStep(index) {
+            const stepGroup = new THREE.Group();
+            stepGroup.position.y = -index * 5;
+            const gapAngle = Math.PI * 0.45;
+            const startPos = Math.random() * Math.PI * 2;
+            const numSlices = 8;
+            const sliceAngle = (Math.PI * 2 - gapAngle) / numSlices;
+
+            for (let j = 0; j < numSlices; j++) {
+                const angle = startPos + gapAngle + (j * sliceAngle);
+                
+                // --- TRAVA DAS 3 PRIMEIRAS PLATAFORMAS ---
+                let isFatal = false;
+                if (index >= 3) {
+                    isFatal = Math.random() < 0.18;
+                }
+
+                const shape = new THREE.Shape();
+                shape.absarc(0, 0, 3.5, angle, angle + sliceAngle, false);
+                shape.absarc(0, 0, 0.7, angle + sliceAngle, angle, true);
+                const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false });
+                const material = new THREE.MeshPhongMaterial({ color: isFatal ? 0xff3300 : 0x444444 });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.rotation.x = Math.PI / 2;
+                mesh.userData = { isDangerous: isFatal };
+                stepGroup.add(mesh);
+            }
+            gameGroup.add(stepGroup);
+            platforms.push(stepGroup);
+        }
+
+        for(let i=0; i<10; i++) createLevelStep(lastPlatformIndex++);
+
+        const ball = new THREE.Mesh(
+            new THREE.SphereGeometry(0.35, 32, 32),
+            new THREE.MeshPhongMaterial({ color: 0xffcc00 })
+        );
+        ball.position.set(0, 2, 2.5);
+        scene.add(ball);
+
+        // Controles
+        let isDragging = false; let prevX = 0;
+        const handleInput = (x) => { if (isDragging && !isGameOver) { gameGroup.rotation.y += (x - prevX) * 0.012; prevX = x; }};
+        window.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; });
+        window.addEventListener('mousemove', (e) => handleInput(e.clientX));
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('touchstart', (e) => { isDragging = true; prevX = e.touches[0].clientX; });
+        window.addEventListener('touchmove', (e) => handleInput(e.touches[0].clientX));
+        window.addEventListener('touchend', () => isDragging = false);
+
+        function animate() {
+            if (isGameOver) return;
+            requestAnimationFrame(animate);
+
+            ballVelocity += gravity;
+            ball.position.y += ballVelocity;
+
+            const raycaster = new THREE.Raycaster(ball.position, new THREE.Vector3(0, -1, 0), 0, Math.abs(ballVelocity) + 0.4);
+            const intersects = raycaster.intersectObjects(platforms.flatMap(p => p.children));
+
+            if (intersects.length > 0 && ballVelocity < 0) {
+                const hit = intersects[0].object;
+                if (hit.userData.isDangerous) {
+                    finalizarJogo(false);
+                } else {
+                    ball.position.y = intersects[0].point.y + 0.35;
+                    ballVelocity = jumpForce;
+                }
+            }
+
+            platforms.forEach(p => {
+                if (!p.passed && ball.position.y < p.position.y - 0.5) {
+                    p.passed = true;
+                    platformsCount++;
+                    updateApostaUI();
+                }
+            });
+
+            if (ball.position.y < platforms[platforms.length - 5].position.y) createLevelStep(lastPlatformIndex++);
+            camera.position.y = ball.position.y + 5;
+            camera.lookAt(0, ball.position.y, 0);
+            renderer.render(scene, camera);
+        }
+
+        function finalizarJogo(vitoria) {
+            isGameOver = true;
+
+            // Lucro líquido = o que acumulou no jogo menos o valor apostado
+            const lucroLiquido = ganhoAcumulado - valorApostaOriginal;
+
+            if (vitoria) {
+                // Atingiu a meta: recebe tudo que acumulou
+                saldoDisponivel += ganhoAcumulado;
+            } else {
+                // Morreu: recebe o que acumulou até agora (pode ser lucro ou prejuízo parcial)
+                saldoDisponivel += ganhoAcumulado - valorApostaOriginal;
+            }
+
+            localStorage.setItem('saldoLuckBoll', saldoDisponivel.toFixed(2));
+
+            const statusGame = document.getElementById('status-game');
+            if (statusGame) statusGame.innerText = vitoria ? "META ATINGIDA!" : "FIM DE JOGO";
+
+            if (vitoria) {
+                document.getElementById('final-score').innerText =
+                    `Você ganhou R$ ${ganhoAcumulado.toFixed(2)}`;
+            } else if (lucroLiquido >= 0) {
+                document.getElementById('final-score').innerText =
+                    `Você saiu no lucro: +R$ ${lucroLiquido.toFixed(2)}`;
+            } else {
+                document.getElementById('final-score').innerText =
+                    `Você perdeu R$ ${Math.abs(lucroLiquido).toFixed(2)}`;
+            }
+
+            document.getElementById('gameover').style.display = 'block';
+        }
+
+        updateApostaUI();
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LuckBoll - Demonstração</title>
+    <style>
+#ui-aposta {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 15px 20px;
+    background: linear-gradient(180deg, rgba(10, 10, 10, 0.95) 0%, rgba(0, 0, 0, 0.9) 100%);
+    box-sizing: border-box;
+    border-bottom: 2px solid #2ecc71;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.camada-superior { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.bloco-info { display: flex; flex-direction: column; }
+.label-mini { font-size: 9px; color: #888; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.texto-destaque { font-size: 16px; color: #fff; font-weight: 900; }
+.bloco-principal { text-align: center; flex-grow: 1; }
+.valor-ganho { color: #2ecc71; font-size: 26px; font-weight: 900; text-shadow: 0 0 15px rgba(46, 204, 113, 0.4); }
+.divisor-total { color: #555; font-size: 14px; font-weight: bold; margin-left: 5px; }
+.container-barra { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.05); border-radius: 10px; overflow: hidden; }
+.barra-progresso { width: 0%; height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60); box-shadow: 0 0 10px rgba(46, 204, 113, 0.5); transition: width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.texto-rodape { text-align: center; font-size: 10px; color: #666; font-weight: bold; text-transform: uppercase; }
+
+/* Modal de Conversão */
+/* --- MODAL FIM DE JOGO DEMO (ESTILO REFERÊNCIA) --- */
+        #gameover { 
+            display: none; 
+            position: fixed; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); 
+            background: #111; 
+            padding: 30px; 
+            border-radius: 25px; 
+            text-align: center; 
+            z-index: 200; 
+            box-shadow: 0 0 50px rgba(0,0,0,1); 
+            border: 2px solid #ffcc00; 
+            color: white;
+            width: 85%;
+            max-width: 400px;
+        }
+
+        .icon-container {
+            background: linear-gradient(180deg, #ffcc00 0%, #ff9900 100%);
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 15px;
+            font-size: 2rem;
+            box-shadow: 0 5px 15px rgba(255, 204, 0, 0.3);
+        }
+
+        .caixa-ganho {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+/* --- BOTÃO DE CADASTRO CENTRALIZADO E HARMONIZADO --- */
+.btn-cadastro { 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px; /* Espaço entre ícone e texto */
+    width: 100%; 
+    max-width: 320px; /* Um pouco mais largo para o texto maior */
+    margin: 25px auto 0 auto; 
+    padding: 18px; /* Padding maior para um toque mais premium */
+    cursor: pointer; 
+    /* Degradê Dourado LuckBoll (igual ao icon-container acima) */
+    background: linear-gradient(180deg, #ffcc00 0%, #ff9900 100%); 
+    color: #000; /* Texto preto para alto contraste no dourado */
+    border: none; 
+    border-radius: 50px; 
+    font-weight: 900; /* Extra bold */
+    font-size: 1.1rem;
+    text-decoration: none;
+    text-transform: uppercase;
+    /* Sombra dourada para brilho suave */
+    box-shadow: 0 6px 20px rgba(255, 153, 0, 0.4);
+    transition: all 0.3s ease;
+}
+
+.btn-cadastro:hover { 
+    transform: scale(1.05); /* Leve zoom no hover */
+    box-shadow: 0 10px 25px rgba(255, 153, 0, 0.6); /* Brilho mais forte no hover */
+}
+    </style>
+</head>
+<body>
+
+<div id="ui-aposta">
+    <div class="camada-superior">
+        <div class="bloco-info">
+            <span class="label-mini">MODO</span>
+            <span class="texto-destaque">DEMO</span>
+        </div>
+        <div class="bloco-principal">
+            <span id="txt-valor-ganho" class="valor-ganho">R$ 0,00</span>
+            <span class="divisor-total">/ R$ 20,00</span>
+        </div>
+        <div class="bloco-info" style="text-align: right;">
+            <span class="label-mini">GANHO FIXO</span>
+            <span class="texto-destaque" style="color: #2ecc71;">R$ 1,00</span>
+        </div>
+    </div>
+    <div class="container-barra">
+        <div id="barra-fill" class="barra-progresso"></div>
+    </div>
+    <div class="texto-rodape">Teste Grátis • +R$ 1,00 por plataforma</div>
+</div>
+
+<div id="gameover">
+        <div class="icon-container">🏆</div>
+        <h1 style="margin:0; font-size: 22px; text-transform: uppercase; color: #ffcc00;">Parabéns!</h1>
+        <p style="color: #888; font-size: 13px; margin: 5px 0 15px 0;">Veja quanto você poderia ter ganho:</p>
+
+        <div class="caixa-ganho">
+            <span style="color: #ffcc00; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">Você poderia ter ganhado</span>
+            <p id="final-score" style="font-size: 36px; font-weight: 900; margin: 5px 0; color: #fff;">+ R$ 0,00</p>
+        </div>
+
+        <p style="font-size: 12px; color: #ccc; line-height: 1.5; margin-bottom: 10px;">
+            Parabéns pelo seu desempenho no teste grátis!<br>
+            <span style="color: #ff66b2; font-weight: 800;">Ganhe 50% de bônus</span> no seu primeiro depósito.<br>
+            Comece a ganhar dinheiro de verdade agora!
+        </p>
+
+<a href="index.html?action=register" class="btn-cadastro">
+    <span>👤</span> CRIAR CONTA E JOGAR VALENDO
+</a>
+    </div>
+    <script type="module">
+import * as THREE from 'https://cdn.skypack.dev/three@0.136.0';
+
+        // --- LÓGICA FIXA DEMO (LUCKBOLL) ---
+        let platformsCount = 0;
+        let ganhoAcumulado = 0;
+        const ganhoPorPlataforma = 1.00;
+        const metaDemo = 20.00;
+        let isGameOver = false;
+
+        function updateApostaUI() {
+            ganhoAcumulado = platformsCount * ganhoPorPlataforma;
+            let percent = (ganhoAcumulado / metaDemo) * 100;
+            
+            // Atualiza o valor que o lead está "ganhando" na demo
+            document.getElementById('txt-valor-ganho').innerText = `R$ ${ganhoAcumulado.toFixed(2).replace('.', ',')}`;
+            
+            // Atualiza a barra de progresso verde
+            const barra = document.getElementById('barra-fill');
+            if(barra) barra.style.width = Math.min(percent, 100) + "%";
+        }
+
+        // --- CONFIGURAÇÃO THREE.JS ---
+        let ballVelocity = 0;
+        const gravity = -0.007;
+        const jumpForce = 0.18;
+        let lastPlatformIndex = 0;
+        const platforms = [];
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0b0b);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 12);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const light = new THREE.DirectionalLight(0xffffff, 1.2);
+        light.position.set(5, 10, 7.5);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+
+        const gameGroup = new THREE.Group();
+        scene.add(gameGroup);
+
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.7, 0.7, 1000, 32), 
+            new THREE.MeshPhongMaterial({ color: 0x222222 })
+        );
+        scene.add(pole);
+
+        function createLevelStep(index) {
+            const stepGroup = new THREE.Group();
+            stepGroup.position.y = -index * 5;
+            const gapAngle = Math.PI * 0.45;
+            const startPos = Math.random() * Math.PI * 2;
+            const numSlices = 8;
+            const sliceAngle = (Math.PI * 2 - gapAngle) / numSlices;
+
+            for (let j = 0; j < numSlices; j++) {
+                const angle = startPos + gapAngle + (j * sliceAngle);
+                
+                // --- TRAVA DE SEGURANÇA: 3 PRIMEIRAS PLATAFORMAS SEMPRE SEGURAS ---
+                let isFatal = false;
+                if (index >= 3) {
+                    isFatal = Math.random() < 0.15; // Dificuldade menor na demo
+                }
+
+                const shape = new THREE.Shape();
+                shape.absarc(0, 0, 3.5, angle, angle + sliceAngle, false);
+                shape.absarc(0, 0, 0.7, angle + sliceAngle, angle, true);
+                const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false });
+                
+                // Cor: Vermelho para fatal, Cinza escuro para seguro
+                const material = new THREE.MeshPhongMaterial({ color: isFatal ? 0xff3300 : 0x333333 });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.rotation.x = Math.PI / 2;
+                mesh.userData = { isDangerous: isFatal };
+                stepGroup.add(mesh);
+            }
+            gameGroup.add(stepGroup);
+            platforms.push(stepGroup);
+        }
+
+        // Criar as plataformas iniciais
+        for(let i=0; i<10; i++) createLevelStep(lastPlatformIndex++);
+
+        const ball = new THREE.Mesh(
+            new THREE.SphereGeometry(0.35, 32, 32),
+            new THREE.MeshPhongMaterial({ color: 0x2ecc71 }) // Bola verde na demo
+        );
+        ball.position.set(0, 2, 2.5);
+        scene.add(ball);
+
+        // Controles de toque e mouse
+        let isDragging = false; let prevX = 0;
+        const handleInput = (x) => { if (isDragging && !isGameOver) { gameGroup.rotation.y += (x - prevX) * 0.012; prevX = x; }};
+        window.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; });
+        window.addEventListener('mousemove', (e) => handleInput(e.clientX));
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('touchstart', (e) => { isDragging = true; prevX = e.touches[0].clientX; });
+        window.addEventListener('touchmove', (e) => handleInput(e.touches[0].clientX));
+        window.addEventListener('touchend', () => isDragging = false);
+
+        function animate() {
+            if (isGameOver) return;
+            requestAnimationFrame(animate);
+
+            ballVelocity += gravity;
+            ball.position.y += ballVelocity;
+
+            const raycaster = new THREE.Raycaster(ball.position, new THREE.Vector3(0, -1, 0), 0, Math.abs(ballVelocity) + 0.4);
+            const intersects = raycaster.intersectObjects(platforms.flatMap(p => p.children));
+
+            if (intersects.length > 0 && ballVelocity < 0) {
+                const hit = intersects[0].object;
+                if (hit.userData.isDangerous) {
+                    finalizarDemo();
+                } else {
+                    ball.position.y = intersects[0].point.y + 0.35;
+                    ballVelocity = jumpForce;
+                }
+            }
+
+            platforms.forEach(p => {
+                if (!p.passed && ball.position.y < p.position.y - 0.5) {
+                    p.passed = true;
+                    platformsCount++;
+                    updateApostaUI();
+                }
+            });
+
+            if (ball.position.y < platforms[platforms.length - 5].position.y) createLevelStep(lastPlatformIndex++);
+            camera.position.y = ball.position.y + 5;
+            camera.lookAt(0, ball.position.y, 0);
+            renderer.render(scene, camera);
+        }
+
+        function finalizarDemo() {
+            isGameOver = true;
+            
+            // Atualiza o valor no pop-up de Game Over
+            const valorFinal = (platformsCount * ganhoPorPlataforma).toFixed(2).replace('.', ',');
+            const displayScore = document.getElementById('final-score');
+            if(displayScore) displayScore.innerText = `+ R$ ${valorFinal}`;
+            
+            // Mostra o pop-up
+            document.getElementById('gameover').style.display = 'block';
+        }
+
+        updateApostaUI();
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

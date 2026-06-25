@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuckBoll - Gire e Ganhe</title>
+    <style>
+        :root {
+            --primary: #ffcc00; /* Dourado LuckBoll */
+            --bg-dark: #0a0a0a;
+            --card-bg: rgba(22, 22, 22, 0.85); /* Translúcido para o fundo aparecer */
+            --text-light: #ffffff;
+            --accent: #ff4500;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            text-align: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* --- NOVO FUNDO TEMÁTICO DE APOSTAS E CASSINO --- */
+        body::before {
+            content: "";
+            position: fixed; /* Fixa o fundo ao rolar */
+            top: 0; left: 0; width: 100%; height: 100%;
+            /* Imagem de alta qualidade de roleta e neon (temática de apostas) */
+            background-image: url('https://images.unsplash.com/photo-1596838132731-3301c3fd4317?q=80&w=2070&auto=format&fit=crop'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -2; /* Fica atrás de tudo */
+        }
+
+        /* Camada escura para dar contraste e clima de cassino noturno */
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.82); /* Overlay preto semi-transparente */
+            z-index: -1; /* Entre a imagem e o conteúdo */
+        }
+
+        /* --- Landing Page --- */
+        header {
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.92);
+            border-bottom: 1px solid #333;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo { font-size: 28px; font-weight: 900; color: var(--primary); letter-spacing: -1px; cursor: pointer;}
+        .logo span { color: white; }
+
+        .btn-auth { padding: 10px 22px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; transition: 0.3s; cursor: pointer; }
+        .login { color: white; margin-right: 10px; }
+        .register { background: var(--primary); color: black; box-shadow: 0 0 10px rgba(255, 204, 0, 0.3); }
+        .register:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255, 204, 0, 0.5); }
+
+        .hero { padding: 120px 20px; background: none; }
+        .hero h1 { font-size: 4.5rem; margin: 0; line-height: 1; text-shadow: 0 4px 8px rgba(0,0,0,0.7); }
+        .hero h1 .part-luck { color: var(--primary); }
+        .hero h1 .part-boll { color: white; }
+        .hero p { font-size: 1.3rem; color: #ccc; margin-top: 25px; max-width: 600px; margin-left: auto; margin-right: auto; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+
+        .cta-button {
+            display: inline-block;
+            background: linear-gradient(180deg, #ffcc00 0%, #ff9900 100%);
+            color: black;
+            padding: 22px 55px;
+            font-size: 1.7rem;
+            font-weight: 900;
+            border-radius: 50px;
+            text-decoration: none;
+            margin-top: 50px;
+            box-shadow: 0 10px 30px rgba(255, 153, 0, 0.5);
+            transition: 0.3s;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+        }
+        .cta-button:hover { transform: scale(1.08) translateY(-3px); box-shadow: 0 15px 45px rgba(255, 153, 0, 0.7); }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            background: var(--card-bg);
+            padding: 30px;
+            margin: 60px 0;
+            border-top: 1px solid #444;
+            border-bottom: 1px solid #444;
+            backdrop-filter: blur(5px);
+        }
+        .stat-item strong { font-size: 2.2rem; color: var(--primary); }
+        .stat-item p { margin: 8px 0 0; color: #aaa; font-size: 1rem; text-transform: uppercase; letter-spacing: 1px;}
+
+        .winners-container {
+            max-width: 480px;
+            margin: 0 auto 80px auto;
+            background: rgba(17, 17, 17, 0.92);
+            padding: 25px;
+            border-radius: 20px;
+            border: 1px solid #333;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .winners-container h3 { color:#888; text-transform: uppercase; font-size: 0.95rem; letter-spacing: 1.5px; margin-top: 0; margin-bottom: 20px;}
+        #winners-list { height: 300px; overflow: hidden; position: relative; }
+        .winner-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid #222; animation: slideIn 0.5s ease-out; }
+        .winner-info { text-align: left; }
+        .winner-name { color: var(--primary); font-weight: bold; font-size: 1.1rem; }
+        .winner-time { font-size: 0.8rem; color: #555; }
+        .win-amount { color: #00ff00; font-weight: 900; font-size: 1.3rem; }
+
+        footer { padding: 60px 20px; color: #555; font-size: 0.85rem; line-height: 1.7; background: rgba(0,0,0,0.9); border-top: 1px solid #222;}
+
+        /* --- Modais (Paleta LuckBoll) --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(12px);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+        .auth-card {
+            background: #111;
+            padding: 45px 35px;
+            border-radius: 28px;
+            width: 90%;
+            max-width: 390px;
+            border: 1px solid #333;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9);
+            position: relative;
+        }
+        .auth-card h2 { margin: 0 0 10px 0; font-size: 1.6rem; color: white; }
+        .auth-card p.subtitle { color: #777; font-size: 0.9rem; margin-bottom: 30px; margin-top: 0;}
+
+        .input-group { text-align: left; margin-bottom: 18px; }
+        .input-group label { display: block; margin-bottom: 7px; font-weight: bold; font-size: 0.85rem; color: #aaa; }
+        .input-group input {
+            width: 100%; padding: 14px; background: #000;
+            border: 1px solid #333; border-radius: 12px; color: white; box-sizing: border-box;
+            outline: none; font-size: 0.95rem; transition: 0.3s;
+        }
+        .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(255,204,0,0.2); }
+        
+        .btn-submit {
+            width: 100%; padding: 18px; border-radius: 50px; border: none;
+            background: linear-gradient(180deg, #ffcc00 0%, #ff9900 100%);
+            font-weight: 900; cursor: pointer; text-transform: uppercase; color: black;
+            font-size: 1.1rem; margin-top: 20px; transition: 0.3s;
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(255, 153, 0, 0.5); }
+
+        .auth-footer-link { margin-top: 25px; font-size: 0.9rem; color: #888; }
+        .auth-footer-link a { color: var(--primary); text-decoration: none; font-weight: bold; cursor: pointer; transition: 0.3s;}
+        .auth-footer-link a:hover { text-decoration: underline; }
+
+        .btn-voltar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 30px;
+            color: #555;
+            text-decoration: none;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.3s;
+            background: none;
+            border: none;
+            width: 100%;
+            font-weight: bold;
+        }
+        .btn-voltar:hover { color: var(--primary); }
+        .btn-voltar span { font-size: 1.3rem; margin-right: 6px; margin-bottom: 3px; }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+		/* --- ESTILO PREMIUM PARA O BOTÃO DE CADASTRO --- */
+.btn-enviar-cadastro {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 320px;
+    padding: 18px;
+    margin: 20px auto; /* Centraliza o botão */
+    background: linear-gradient(180deg, #ffcc00 0%, #ff9900 100%); /* Dourado LuckBoll */
+    color: #000;
+    font-size: 1.1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 50px;
+    box-shadow: 0 6px 20px rgba(255, 153, 0, 0.4);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-enviar-cadastro:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 25px rgba(255, 153, 0, 0.6);
+}
+/* --- SEÇÃO COMO FUNCIONA --- */
+.secao-passos {
+    padding: 60px 20px;
+    background-color: #0b0b0b;
+    text-align: center;
+}
+
+.titulo-secao {
+    font-size: 2.5rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    color: #fff;
+}
+
+.subtitulo-secao {
+    color: #888;
+    margin-bottom: 40px;
+    font-size: 1.1rem;
+}
+
+.grid-passos {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.card-passo {
+    background: #141414;
+    border: 1px solid #222;
+    padding: 40px 20px;
+    border-radius: 20px;
+    flex: 1;
+    min-width: 280px;
+    max-width: 350px;
+    transition: 0.3s;
+}
+
+.numero-passo {
+    font-size: 3rem;
+    font-weight: 900;
+    color: #2b1a4a; /* Roxo escuro da imagem */
+    margin-bottom: 10px;
+}
+
+.icone-passo {
+    width: 60px;
+    height: 60px;
+    background: #1e1e1e;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 1.5rem;
+    color: #ff007f; /* Rosa neon */
+}
+
+.card-passo h3 { margin-bottom: 15px; font-size: 1.3rem; }
+.card-passo p { color: #888; font-size: 0.95rem; line-height: 1.6; }
+
+/* --- SEÇÃO DEPOIMENTOS --- */
+.secao-depoimentos {
+    padding: 60px 20px;
+    background: linear-gradient(180deg, #0b0b0b 0%, #1a0b2e 100%);
+    text-align: center;
+}
+
+.grid-depoimentos {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 40px;
+}
+
+.card-depoimento {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 30px;
+    border-radius: 20px;
+    width: 300px;
+    text-align: left;
+}
+
+.estrelas { color: #ffcc00; margin-bottom: 15px; font-size: 1.2rem; }
+.texto-depoimento { font-style: italic; color: #ccc; font-size: 0.9rem; margin-bottom: 20px; line-height: 1.5; }
+
+.perfil-usuario { display: flex; align-items: center; gap: 15px; }
+.avatar { 
+    width: 45px; height: 45px; border-radius: 50%; 
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; color: #fff;
+}
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">LUCK<span>BOLL</span></div>
+        <div>
+            <a onclick="abrirLogin()" class="btn-auth login">Entrar</a>
+            <a onclick="abrirCadastro()" class="btn-auth register">Cadastrar</a>
+        </div>
+    </header>
+
+    <section class="hero">
+        <h1><span class="part-luck">LUCK</span><span class="part-boll">BOLL</span></h1>
+        <p>A emoção das apostas em cada giro. Desvie dos obstáculos e ganhe PIX na hora.</p>
+ <button onclick="window.location.href='demo.html'" class="cta-button">JOGAR AGORA</button>
+    </section>
+
+    <div class="stats">
+        <div class="stat-item"><strong>2.847</strong><p>Online agora</p></div>
+        <div class="stat-item"><strong>R$ 8.420</strong><p>Pagos hoje</p></div>
+    </div>
+
+    <div class="winners-container">
+        <h3>⚡ Ganhos em tempo real ⚡</h3>
+        <div id="winners-list">
+            </div>
+    </div>
+	<section class="secao-passos">
+    <h2 class="titulo-secao">Como funciona?</h2>
+    <p class="subtitulo-secao">Simples, rápido e transparente</p>
+
+    <div class="grid-passos">
+        <div class="card-passo">
+            <div class="numero-passo">01</div>
+            <div class="icone-passo">💰</div>
+            <h3>Defina sua aposta</h3>
+            <p>Escolha de R$ 1,00 a R$ 100,00 e decida o quanto quer arriscar por partida.</p>
+        </div>
+
+        <div class="card-passo" style="border-color: #ff007f;">
+            <div class="numero-passo">02</div>
+            <div class="icone-passo">🌐</div>
+            <h3>Jogue Helix Jump</h3>
+            <p>Gire a hélice e guie a bolinha. Evite as peças vermelhas e alcance 14 plataformas.</p>
+        </div>
+
+        <div class="card-passo">
+            <div class="numero-passo">03</div>
+            <div class="icone-passo">📈</div>
+            <h3>Ganhe 7x</h3>
+            <p>Alcance a meta e receba 7x o valor apostado no seu saldo. Saque via PIX na hora.</p>
+        </div>
+    </div>
+</section>
+
+<section class="secao-depoimentos">
+    <h2 class="titulo-secao">O que dizem nossos jogadores</h2>
+    <p class="subtitulo-secao">Resultados reais de jogadores reais</p>
+
+    <div class="grid-depoimentos">
+        <div class="card-depoimento">
+            <div class="estrelas">★★★★★</div>
+            <p class="texto-depoimento">"Comecei com R$ 10 e em 3 partidas já tinha R$ 70. O jogo é justo e o PIX cai na hora. Recomendo muito!"</p>
+            <div class="perfil-usuario">
+                <div class="avatar" style="background: #ff66b2;">A</div>
+                <div>
+                    <div style="font-weight: bold;">Ana Paula S.</div>
+                    <div style="font-size: 0.8rem; color: #666;">Jogadora desde janeiro</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-depoimento">
+            <div class="estrelas">★★★★★</div>
+            <p class="texto-depoimento">"Sou viciado em Helix Jump de qualquer forma, agora ainda ganho dinheiro jogando. Já saquei mais de R$ 300 esse mês!"</p>
+            <div class="perfil-usuario">
+                <div class="avatar" style="background: #00d2ff;">C</div>
+                <div>
+                    <div style="font-weight: bold;">Carlos M.</div>
+                    <div style="font-size: 0.8rem; color: #666;">Jogador profissional</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-depoimento">
+            <div class="estrelas">★★★★★</div>
+            <p class="texto-depoimento">"Sistema de indicação é incrível. Já ganhei R$ 20 só indicando amigos e nem precisei jogar. Transparente e confiável."</p>
+            <div class="perfil-usuario">
+                <div class="avatar" style="background: #ffcc00;">L</div>
+                <div>
+                    <div style="font-weight: bold;">Lucas R.</div>
+                    <div style="font-size: 0.8rem; color: #666;">4 amigos indicados</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top: 60px;">
+        <h2 class="titulo-secao">Pronto para girar e ganhar?</h2>
+        <p class="subtitulo-secao">Crie sua conta grátis, deposite a partir de R$ 10 e comece a ganhar agora.</p>
+        <button class="btn-enviar-cadastro" onclick="abrirCadastro()">
+            <span>➕</span> CRIAR CONTA GRÁTIS
+        </button>
+    </div>
+</section>
+
+    <footer>
+        <p style="color:var(--accent); font-weight:bold; font-size: 1rem;">🔞 PROIBIDO PARA MENORES DE 18 ANOS</p>
+        <p>O LuckBoll é uma plataforma de entretenimento com apostas reais.<br>
+        Jogue com responsabilidade. © 2026 LuckBoll Group.</p>
+    </footer>
+
+    <div id="modalLogin" class="modal-overlay">
+        <div class="auth-card">
+            <div class="logo" style="margin-bottom: 20px; font-size: 34px; letter-spacing: -2px;">LUCK<span>BOLL</span></div>
+            <h2>Entrar na conta</h2>
+            <p class="subtitle">Bem-vindo de volta! Acesse para jogar.</p>
+            
+            <div class="input-group">
+                <label>Telefone (WhatsApp)</label>
+                <input type="text" placeholder="(11) 99999-0000">
+            </div>
+            <div class="input-group">
+                <label>Senha</label>
+                <input type="password" placeholder="Sua senha">
+            </div>
+			
+<button type="button" class="btn-enviar-cadastro" onclick="entrarPainel()">
+    ENTRAR AGORA
+</button>
+
+            <div class="auth-footer-link">
+                Não tem conta? <a onclick="abrirCadastro()">Cadastre-se grátis</a>
+            </div>
+            
+            <button class="btn-voltar" onclick="fecharModais()"><span>‹</span> Voltar ao início</button>
+        </div>
+    </div>
+
+    <div id="modalCadastro" class="modal-overlay">
+        <div class="auth-card" style="max-width: 410px; padding: 40px 35px;">
+            <div class="logo" style="margin-bottom: 15px; font-size: 30px; letter-spacing: -1px;">LUCK<span>BOLL</span></div>
+            <h2>Criar conta grátis</h2>
+            <p class="subtitle">Preencha os dados e comece a ganhar agora</p>
+            
+            <div class="input-group"><label>Nome completo</label><input type="text" placeholder="Seu nome completo"></div>
+<div class="input-group">
+    <label>Telefone (WhatsApp)</label>
+    <input type="text" id="whatsapp" placeholder="(11) 99999-0000" maxlength="15">
+</div>
+            <div class="input-group"><label>Senha</label><input type="password" placeholder="Mínimo 6 caracteres"></div>
+            <div class="input-group"><label>Confirmar senha</label><input type="password" placeholder="Repita a senha"></div>
+
+<button type="button" class="btn-enviar-cadastro" onclick="concluirCadastro()">
+    CRIAR CONTA GRÁTIS
+</button>
+
+            <div class="auth-footer-link">
+                Já tem conta? <a onclick="abrirLogin()">Fazer login</a>
+            </div>
+            
+            <button class="btn-voltar" onclick="fecharModais()"><span>‹</span> Voltar ao início</button>
+        </div>
+    </div>
+
+    <script>
+	function concluirCadastro() {
+    // 1. Pegar os dados (Exemplo de validação simples)
+    const telefone = document.querySelector('input[type="tel"]').value;
+    const senha = document.querySelector('input[type="password"]').value;
+
+    if (telefone.length < 10 || senha.length < 4) {
+        alert("Por favor, preencha os dados corretamente.");
+        return;
+    }
+
+    // 2. Simular o salvamento (Opcional: transferir saldo da demo)
+    // Se o lead veio da demo, podemos dar um "bônus" inicial simbólico
+    if (!localStorage.getItem('saldoLuckBoll')) {
+        localStorage.setItem('saldoLuckBoll', "0.00");
+    }
+
+    // 3. Feedback visual
+    const btn = document.querySelector('.btn-enviar-cadastro');
+    btn.innerText = "CRIANDO CONTA...";
+    btn.style.opacity = "0.7";
+
+    // 4. Redirecionar para o Painel após 1.5 segundos
+    setTimeout(() => {
+        window.location.href = 'painel.html';
+    }, 1500);
+}
+        // --- Lógica dos Ganhadores (Original) ---
+        const nomes = ["Carlos M.", "Ana P.", "Lucas R.", "Mariana S.", "Roberto G.", "Julia W.", "Gusta F.", "Tico S.", "Xandão", "Beatriz L."];
+        const lista = document.getElementById('winners-list');
+        function adicionarGanhador() {
+            const nome = nomes[Math.floor(Math.random() * nomes.length)];
+            const valor = Math.floor(Math.random() * 220 + 15); // Valores um pouco maiores
+            const tempo = Math.floor(Math.random() * 8) + 1;
+            const html = `<div class="winner-item">
+                <div class="winner-info"><span class="winner-name">${nome}</span><br><span class="winner-time">há ${tempo} min</span></div>
+                <span class="win-amount">+R$ ${valor}</span>
+            </div>`;
+            lista.insertAdjacentHTML('afterbegin', html);
+            if (lista.children.length > 5) lista.removeChild(lista.lastChild);
+        }
+        setInterval(adicionarGanhador, 2800); // Um pouco mais rápido
+        for(let i=0; i<5; i++) adicionarGanhador();
+
+        // --- Lógica dos Modais unificada ---
+        const mLogin = document.getElementById('modalLogin');
+        const mCadastro = document.getElementById('modalCadastro');
+
+        function fecharModais() {
+            mLogin.style.display = 'none';
+            mCadastro.style.display = 'none';
+        }
+
+        function abrirLogin() { 
+            fecharModais(); 
+            mLogin.style.display = 'flex'; 
+        }
+        
+        function abrirCadastro() { 
+            fecharModais(); 
+            mCadastro.style.display = 'flex'; 
+        }
+
+    const inputTel = document.getElementById('whatsapp');
+
+    inputTel.addEventListener('input', (e) => {
+        let value = e.target.value;
+        
+        // Remove tudo que não for número
+        value = value.replace(/\D/g, "");
+
+        // Aplica a formatação (00) 00000-0000
+        if (value.length > 0) {
+            value = "(" + value;
+        }
+        if (value.length > 3) {
+            value = value.slice(0, 3) + ") " + value.slice(3);
+        }
+        if (value.length > 10) {
+            value = value.slice(0, 10) + "-" + value.slice(10);
+        }
+
+        // Atualiza o valor no campo
+        e.target.value = value;
+    });
+	// Adicione isso no final do script da sua Landing Page (index.html)
+window.onload = function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('action') === 'register') {
+        // Altere 'abrirCadastro()' para o nome da função que abre seu modal de registro
+        if (typeof abrirCadastro === "function") {
+            abrirCadastro(); 
+        }
+    }
+};
+    // Função para o botão do Modal de Cadastro
+    function concluirCadastro() {
+        // Salva um saldo inicial se for a primeira vez
+        if (!localStorage.getItem('saldoLuckBoll')) {
+            localStorage.setItem('saldoLuckBoll', "0.00");
+        }
+        
+        // Redireciona para o painel
+        window.location.href = 'painel.html';
+    }
+
+    // Função para o botão do Modal de Login
+    function entrarPainel() {
+        // Redireciona direto para o painel
+        window.location.href = 'painel.html';
+    }
+</script>
+</script>
+</body>
+</html>
